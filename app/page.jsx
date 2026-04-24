@@ -60,6 +60,7 @@ function formatCurrency(value) {
 export default function Home() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [activePillar, setActivePillar] = useState(2);
+  const [leadStep, setLeadStep] = useState(0);
   const [lives, setLives] = useState(750);
   const [ticket, setTicket] = useState(620);
   const [formState, setFormState] = useState({
@@ -70,6 +71,8 @@ export default function Home() {
     sector: "",
     role: "",
     lives: "",
+    math: "",
+    consent: false,
   });
   const [formMessage, setFormMessage] = useState("");
 
@@ -98,6 +101,7 @@ export default function Home() {
     event.preventDefault();
     const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formState.email);
     const whatsappOk = formState.whatsapp.replace(/\D/g, "").length >= 10;
+    const mathOk = formState.math.trim() === "2";
 
     if (
       !formState.name ||
@@ -106,14 +110,45 @@ export default function Home() {
       !formState.company ||
       !formState.sector ||
       !formState.role ||
-      !formState.lives
+      !formState.lives ||
+      !mathOk ||
+      !formState.consent
     ) {
-      setFormMessage("Preencha todos os campos com e-mail e WhatsApp validos.");
+      setFormMessage("Preencha todos os campos, aceite o consentimento e responda 1 + 1.");
       return;
     }
 
     setFormMessage("Teste solicitado. Nossa equipe entrara em contato pelo WhatsApp informado.");
-    setFormState({ name: "", email: "", whatsapp: "", company: "", sector: "", role: "", lives: "" });
+    setLeadStep(0);
+    setFormState({
+      name: "",
+      email: "",
+      whatsapp: "",
+      company: "",
+      sector: "",
+      role: "",
+      lives: "",
+      math: "",
+      consent: false,
+    });
+  }
+
+  function goToLeadStep(nextStep) {
+    if (nextStep === 1 && (!formState.name || !formState.email || !formState.whatsapp)) {
+      setFormMessage("Informe nome, e-mail corporativo e WhatsApp para continuar.");
+      return;
+    }
+
+    if (
+      nextStep === 2 &&
+      (!formState.company || !formState.sector || !formState.role || !formState.lives)
+    ) {
+      setFormMessage("Complete os dados da empresa antes de finalizar.");
+      return;
+    }
+
+    setFormMessage("");
+    setLeadStep(nextStep);
   }
 
   return (
@@ -163,19 +198,17 @@ export default function Home() {
       </header>
 
       <main id="top">
-        <section className="hero section-shell">
+        <section className="hero section-shell hero-with-form">
           <div className="hero-copy" data-reveal>
-            <p className="eyebrow">Healthtech para saude suplementar</p>
-            <h1>
-              Gestao de saude da sua carteira de clientes com dados, alertas e acao.
-            </h1>
+            <p className="eyebrow">Gestao de saude empresarial</p>
+            <h1>Transforme dados do plano de saude em controle de custos.</h1>
             <p className="lead">
-              Corretores entregam mais valor para seus clientes. Empresas ganham colaboradores
-              mais saudaveis, produtivos e uma leitura clara dos custos do plano de saude.
+              A Reality ajuda empresas e corretoras a enxergar riscos, reduzir desperdicios e
+              cuidar melhor dos beneficiarios com inteligencia de dados.
             </p>
             <div className="hero-actions">
               <a className="button button-primary" href="#diagnostico">
-                Faca um teste agora
+                Agendar reuniao
               </a>
               <a className="button button-secondary" href="#inteligencia">
                 Conhecer solucoes
@@ -189,39 +222,162 @@ export default function Home() {
             </div>
           </div>
 
-          <div className="hero-panel" data-reveal>
-            <div className="panel-toolbar">
-              <span />
-              <span />
-              <span />
-              <strong>Portal Reality</strong>
+          <form className="hero-spa-form" onSubmit={handleSubmit} data-reveal noValidate>
+            <div className="spa-form-head">
+              <span>Fale com um especialista</span>
+              <h2>Agende uma reuniao</h2>
+              <p>Preencha os dados para receber uma analise inicial.</p>
             </div>
-            <div className="score-grid">
-              <div>
-                <small>Clientes monitorados</small>
-                <strong>32</strong>
-                <em>empresas em uma so visao</em>
-              </div>
-              <div>
-                <small>Alertas medicos</small>
-                <strong>18</strong>
-                <em>casos priorizados no mes</em>
-              </div>
-            </div>
-            <div className="chart" aria-label="Grafico demonstrativo">
-              {[58, 66, 82, 74, 69, 55, 61].map((height, index) => (
-                <span
-                  key={index}
-                  style={{ "--bar-height": `${height}%` }}
-                  className={index === 5 ? "bar-active" : ""}
-                />
+
+            <div className="spa-steps" aria-label="Etapas do formulario">
+              {["Contato", "Empresa", "Confirmar"].map((step, index) => (
+                <button
+                  key={step}
+                  type="button"
+                  className={leadStep === index ? "is-active" : ""}
+                  onClick={() => (index < leadStep ? setLeadStep(index) : goToLeadStep(index))}
+                >
+                  {index + 1}
+                </button>
               ))}
             </div>
-            <div className="insight-card">
-              <b>Highlight on-line</b>
-              <p>Cliente com risco de reajuste alto: acionar plano de acao antes da renovacao.</p>
-            </div>
-          </div>
+
+            {leadStep === 0 && (
+              <div className="spa-step-panel">
+                <label>
+                  Nome completo*
+                  <input
+                    type="text"
+                    placeholder="Seu nome"
+                    value={formState.name}
+                    onChange={(event) => setFormState({ ...formState, name: event.target.value })}
+                  />
+                </label>
+                <label>
+                  Email corporativo*
+                  <input
+                    type="email"
+                    placeholder="voce@empresa.com.br"
+                    value={formState.email}
+                    onChange={(event) => setFormState({ ...formState, email: event.target.value })}
+                  />
+                </label>
+                <label>
+                  WhatsApp*
+                  <input
+                    type="tel"
+                    placeholder="(11) 99999-9999"
+                    value={formState.whatsapp}
+                    onChange={(event) =>
+                      setFormState({ ...formState, whatsapp: event.target.value })
+                    }
+                  />
+                </label>
+                <button className="button button-primary" type="button" onClick={() => goToLeadStep(1)}>
+                  Continuar
+                </button>
+              </div>
+            )}
+
+            {leadStep === 1 && (
+              <div className="spa-step-panel">
+                <label>
+                  Empresa*
+                  <input
+                    type="text"
+                    placeholder="Nome da empresa"
+                    value={formState.company}
+                    onChange={(event) =>
+                      setFormState({ ...formState, company: event.target.value })
+                    }
+                  />
+                </label>
+                <label>
+                  Setor*
+                  <select
+                    value={formState.sector}
+                    onChange={(event) =>
+                      setFormState({ ...formState, sector: event.target.value })
+                    }
+                  >
+                    <option value="">Selecione</option>
+                    <option value="corretora">Corretora</option>
+                    <option value="empresa">Empresa</option>
+                    <option value="operadora">Operadora</option>
+                    <option value="hospital">Hospital</option>
+                  </select>
+                </label>
+                <label>
+                  Qual sua funcao?*
+                  <select
+                    value={formState.role}
+                    onChange={(event) => setFormState({ ...formState, role: event.target.value })}
+                  >
+                    <option value="">Selecione</option>
+                    <option value="rh">RH / Beneficios</option>
+                    <option value="diretoria">Diretoria</option>
+                    <option value="corretor">Corretor</option>
+                    <option value="financeiro">Financeiro</option>
+                  </select>
+                </label>
+                <label>
+                  Quantidade de colaboradores*
+                  <select
+                    value={formState.lives}
+                    onChange={(event) => setFormState({ ...formState, lives: event.target.value })}
+                  >
+                    <option value="">Selecione</option>
+                    <option value="100-500">100 a 500</option>
+                    <option value="501-1000">501 a 1.000</option>
+                    <option value="1000+">Mais de 1.000</option>
+                  </select>
+                </label>
+                <div className="spa-form-actions">
+                  <button className="button button-secondary" type="button" onClick={() => setLeadStep(0)}>
+                    Voltar
+                  </button>
+                  <button className="button button-primary" type="button" onClick={() => goToLeadStep(2)}>
+                    Continuar
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {leadStep === 2 && (
+              <div className="spa-step-panel">
+                <label>
+                  1 + 1 = ?*
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    placeholder="Resposta"
+                    value={formState.math}
+                    onChange={(event) => setFormState({ ...formState, math: event.target.value })}
+                  />
+                </label>
+                <label className="consent-row">
+                  <input
+                    type="checkbox"
+                    checked={formState.consent}
+                    onChange={(event) =>
+                      setFormState({ ...formState, consent: event.target.checked })
+                    }
+                  />
+                  Declaro que concordo com o contato comercial e tratamento dos dados informados.
+                </label>
+                <div className="spa-form-actions">
+                  <button className="button button-secondary" type="button" onClick={() => setLeadStep(1)}>
+                    Voltar
+                  </button>
+                  <button className="button button-primary" type="submit">
+                    Agendar reuniao
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {formMessage && <p className="form-message">{formMessage}</p>}
+          </form>
         </section>
 
         <section className="audience-band" id="publicos">
@@ -498,6 +654,24 @@ export default function Home() {
                 <option value="501-1000">501 a 1.000</option>
                 <option value="1000+">Mais de 1.000</option>
               </select>
+            </label>
+            <label>
+              1 + 1 = ?
+              <input
+                type="text"
+                inputMode="numeric"
+                placeholder="Resposta"
+                value={formState.math}
+                onChange={(event) => setFormState({ ...formState, math: event.target.value })}
+              />
+            </label>
+            <label className="consent-row lead-consent">
+              <input
+                type="checkbox"
+                checked={formState.consent}
+                onChange={(event) => setFormState({ ...formState, consent: event.target.checked })}
+              />
+              Declaro que concordo com o contato e tratamento dos dados informados.
             </label>
             <button className="button button-primary" type="submit">
               Agendar reuniao
